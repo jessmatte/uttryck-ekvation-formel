@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=0166e526-97ef-4282-8783-e79b0834af8a
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MatteSorteraren: Uttryck, Ekvation & Formel</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#075985',
+                        }
+                    },
+                    animation: {
+                        'shake': 'shake 0.4s cubic-bezier(.36,.07,.19,.97) both',
+                        'pop': 'pop 0.3s ease-out both',
+                    },
+                    keyframes: {
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-2px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(4px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-6px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(6px, 0, 0)' },
+                        },
+                        pop: {
+                            '0%': { transform: 'scale(0.95)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@500;600&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .math-font {
+            font-family: 'Fira Code', monospace, sans-serif;
+        }
+        /* Fraction formatting */
+        .fraction {
+            display: inline-flex;
+            flex-direction: column;
+            vertical-align: middle;
+            text-align: center;
+            padding: 0 0.2em;
+        }
+        .numerator {
+            border-bottom: 2px solid currentColor;
+            padding-bottom: 0.05em;
+            line-height: 1.1;
+        }
+        .denominator {
+            padding-top: 0.05em;
+            line-height: 1.1;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between selection:bg-brand-500 selection:text-white">
+
+    <!-- HEADER BAR -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-brand-600 text-white p-2.5 rounded-xl shadow-md">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">MatteSorteraren</h1>
+                    <p class="text-xs font-medium text-slate-500">Uttryck • Ekvation • Formel</p>
+                </div>
+            </div>
+
+            <!-- STREAK COUNTER -->
+            <div class="flex items-center gap-3 bg-amber-50 border border-amber-200/80 px-4 py-2 rounded-2xl shadow-sm">
+                <span class="text-2xl animate-bounce">🔥</span>
+                <div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Nuvarande Streak</div>
+                    <div class="text-lg font-black text-amber-900 leading-tight">
+                        <span id="streak-count" class="text-xl">0</span> <span class="text-slate-400 font-normal">/ 10</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- PROGRESS BAR -->
+        <div class="w-full bg-slate-100 h-2 overflow-hidden">
+            <div id="progress-bar" class="bg-gradient-to-r from-amber-400 to-amber-500 h-full w-0 transition-all duration-500 ease-out"></div>
+        </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="max-w-3xl mx-auto px-4 py-8 flex-1 flex flex-col justify-center items-center w-full">
+        
+        <!-- MAIN CARD CONTAINER -->
+        <div id="card-container" class="w-full bg-white rounded-3xl border border-slate-200/80 shadow-xl p-6 sm:p-10 transition-all duration-300">
+            
+            <div class="text-center mb-6">
+                <span class="inline-block px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-xs font-semibold uppercase tracking-wider mb-2">
+                    Kategorisera Matematiken
+                </span>
+                <p class="text-sm text-slate-500">Vad beskrivs nedan? Välj rätt typ.</p>
+            </div>
+
+            <!-- MATHEMATICAL EXPRESSION DISPLAY -->
+            <div class="bg-slate-900 text-white rounded-2xl p-8 mb-8 text-center shadow-inner relative overflow-hidden group min-h-[140px] flex items-center justify-center">
+                <div class="absolute -right-8 -bottom-8 w-32 h-32 bg-brand-500/10 rounded-full blur-2xl"></div>
+                <div id="math-expression" class="math-font text-3xl sm:text-5xl font-bold tracking-wide text-brand-100 drop-shadow-sm select-all flex items-center justify-center gap-2 flex-wrap">
+                    <!-- Dynamic HTML math rendering -->
+                </div>
+            </div>
+
+            <!-- SORTING BUTTONS (BUCKETS) -->
+            <div id="button-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-6">
+                <button onclick="checkAnswer('uttryck')" id="btn-uttryck" class="group relative bg-white hover:bg-slate-50 border-2 border-slate-200 hover:border-brand-500 rounded-2xl p-4 text-center transition-all duration-200 shadow-sm hover:shadow focus:outline-none focus:ring-4 focus:ring-brand-500/20 active:scale-[0.98]">
+                    <div class="text-xs text-slate-400 font-semibold mb-1 group-hover:text-brand-600">Tangent 1</div>
+                    <div class="text-lg font-bold text-slate-800 group-hover:text-brand-600">Uttryck</div>
+                    <div class="text-[11px] text-slate-500 mt-1">Saknar likhetstecken</div>
+                </button>
+
+                <button onclick="checkAnswer('ekvation')" id="btn-ekvation" class="group relative bg-white hover:bg-slate-50 border-2 border-slate-200 hover:border-brand-500 rounded-2xl p-4 text-center transition-all duration-200 shadow-sm hover:shadow focus:outline-none focus:ring-4 focus:ring-brand-500/20 active:scale-[0.98]">
+                    <div class="text-xs text-slate-400 font-semibold mb-1 group-hover:text-brand-600">Tangent 2</div>
+                    <div class="text-lg font-bold text-slate-800 group-hover:text-brand-600">Ekvation</div>
+                    <div class="text-[11px] text-slate-500 mt-1">Har = och obekant x</div>
+                </button>
+
+                <button onclick="checkAnswer('formel')" id="btn-formel" class="group relative bg-white hover:bg-slate-50 border-2 border-slate-200 hover:border-brand-500 rounded-2xl p-4 text-center transition-all duration-200 shadow-sm hover:shadow focus:outline-none focus:ring-4 focus:ring-brand-500/20 active:scale-[0.98]">
+                    <div class="text-xs text-slate-400 font-semibold mb-1 group-hover:text-brand-600">Tangent 3</div>
+                    <div class="text-lg font-bold text-slate-800 group-hover:text-brand-600">Formel</div>
+                    <div class="text-[11px] text-slate-500 mt-1">Regel mellan variabler</div>
+                </button>
+            </div>
+
+            <!-- FEEDBACK PANEL -->
+            <div id="feedback-panel" class="hidden rounded-2xl p-5 mb-6 animate-pop border">
+                <div class="flex items-start gap-3">
+                    <div id="feedback-icon" class="text-2xl mt-0.5"></div>
+                    <div class="flex-1">
+                        <h3 id="feedback-title" class="font-bold text-base mb-1"></h3>
+                        <p id="feedback-text" class="text-sm leading-relaxed text-slate-700"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACTION CONTROLS -->
+            <div class="flex justify-end">
+                <button id="next-btn" onclick="nextProblem()" class="hidden w-full sm:w-auto bg-brand-600 hover:bg-brand-700 text-white font-bold px-8 py-3.5 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-brand-500/30 flex items-center justify-center gap-2 text-base active:scale-95">
+                    <span>Nästa uppgift</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                    </svg>
+                </button>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="py-4 text-center text-xs text-slate-400 border-t border-slate-200 bg-white">
+        MatteSorteraren • Matematik för högstadiet
+    </footer>
+
+    <!-- FINAL COMPLETION MODAL -->
+    <div id="completion-modal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-8 text-center shadow-2xl border border-slate-100 animate-pop">
+            <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl shadow-inner">
+                🏆
+            </div>
+            <h2 class="text-2xl font-black text-slate-900 mb-2">Snyggt jobbat!</h2>
+            <p class="text-base text-slate-600 font-medium mb-6">
+                Du har nått <span class="text-emerald-600 font-bold">10 i streak</span>!
+            </p>
+
+            <div class="bg-amber-50 border-2 border-dashed border-amber-300 rounded-2xl p-5 mb-6">
+                <div class="text-amber-800 font-extrabold text-lg mb-1">👩‍🏫 Teacher Verification</div>
+                <p class="text-amber-900 font-bold text-base">
+                    Visa den här skärmen för din lärare!
+                </p>
+            </div>
+
+            <button onclick="resetApp()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 rounded-xl shadow-lg transition duration-200 focus:outline-none focus:ring-4 focus:ring-slate-300">
+                Börja om & Spela igen
+            </button>
+        </div>
+    </div>
+
+    <!-- APPLICATION LOGIC -->
+    <script>
+        // APP STATE
+        let streak = 0;
+        const targetStreak = 10;
+        let currentItem = null;
+        let isAnswered = false;
+
+        // HELPER FUNCTIONS FOR DYNAMIC GENERATION
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function getRandomItem(array) {
+            return array[Math.floor(Math.random() * array.length)];
+        }
+
+        // GENERATORS FOR DIFFERENT TYPES
+        function generateUttryck() {
+            const vars = ['x', 'y', 'a', 'b', 'z', 'n'];
+            const chosenVar = getRandomItem(vars);
+            const v2 = getRandomItem(vars.filter(v => v !== chosenVar));
+            
+            const generators = [
+                // ax + b
+                () => {
+                    const a = getRandomInt(2, 9);
+                    const b = getRandomInt(2, 20);
+                    const op = Math.random() > 0.5 ? '+' : '-';
+                    return `${a}${chosenVar} ${op} ${b}`;
+                },
+                // ax - by + c
+                () => {
+                    const a = getRandomInt(2, 6);
+                    const b = getRandomInt(2, 6);
+                    const c = getRandomInt(1, 15);
+                    return `${a}${chosenVar} - ${b}${v2} + ${c}`;
+                },
+                // x / a + b
+                () => {
+                    const denom = getRandomInt(2, 8);
+                    const b = getRandomInt(1, 12);
+                    return `<div class="fraction"><span class="numerator">${chosenVar}</span><span class="denominator">${denom}</span></div> + ${b}`;
+                },
+                // a(x +/- b)
+                () => {
+                    const a = getRandomInt(2, 8);
+                    const b = getRandomInt(1, 10);
+                    const op = Math.random() > 0.5 ? '+' : '-';
+                    return `${a}(${chosenVar} ${op} ${b})`;
+                },
+                // a^2 + b^2 or x^2 - c
+                () => {
+                    const c = getRandomInt(2, 10);
+                    return Math.random() > 0.5 ? `${chosenVar}² + ${v2}²` : `${chosenVar}² - ${c}`;
+                },
+                // b - ax
+                () => {
+                    const a = getRandomInt(2, 8);
+                    const b = getRandomInt(10, 30);
+                    return `${b} - ${a}${chosenVar}`;
+                }
+            ];
+
+            const mathHtml = getRandomItem(generators)();
+            return {
+                mathHtml: mathHtml,
+                type: 'uttryck',
+                why: 'Det saknar likhetstecken (=) och beskriver bara en beräkning eller ett värde utan en lösning.'
+            };
+        }
+
+        function generateEkvation() {
+            const vars = ['x', 'y', 'z', 'a'];
+            const chosenVar = getRandomItem(vars);
+
+            const generators = [
+                // ax + b = c
+                () => {
+                    const a = getRandomInt(2, 8);
+                    const xVal = getRandomInt(1, 10);
+                    const b = getRandomInt(1, 15);
+                    const c = a * xVal + b;
+                    return `${a}${chosenVar} + ${b} = ${c}`;
+                },
+                // a - y = b
+                () => {
+                    const a = getRandomInt(10, 30);
+                    const b = getRandomInt(1, a - 1);
+                    return `${a} - ${chosenVar} = ${b}`;
+                },
+                // a(x + b) = c
+                () => {
+                    const a = getRandomInt(2, 5);
+                    const b = getRandomInt(1, 6);
+                    const xVal = getRandomInt(1, 8);
+                    const c = a * (xVal + b);
+                    return `${a}(${chosenVar} + ${b}) = ${c}`;
+                },
+                // ax = b
+                () => {
+                    const a = getRandomInt(2, 9);
+                    const xVal = getRandomInt(2, 10);
+                    return `${a}${chosenVar} = ${a * xVal}`;
+                },
+                // x / a + b = c
+                () => {
+                    const denom = getRandomInt(2, 5);
+                    const b = getRandomInt(1, 10);
+                    const target = getRandomInt(2, 10);
+                    const num = target * denom;
+                    const c = target + b;
+                    return `<div class="fraction"><span class="numerator">${chosenVar}</span><span class="denominator">${denom}</span></div> + ${b} = ${c}`;
+                },
+                // ax - b = cx + d
+                () => {
+                    const c = getRandomInt(2, 4);
+                    const a = c + getRandomInt(1, 4);
+                    const xVal = getRandomInt(1, 6);
+                    const d = getRandomInt(1, 10);
+                    const b = (a - c) * xVal - d > 0 ? (a - c) * xVal - d : 2;
+                    const rightSide = c * xVal + (a * xVal - b - c * xVal);
+                    return `${a}${chosenVar} - ${b} = ${c}${chosenVar} + ${rightSide - c * xVal}`;
+                }
+            ];
+
+            const mathHtml = getRandomItem(generators)();
+            return {
+                mathHtml: mathHtml,
+                type: 'ekvation',
+                why: 'Det har ett likhetstecken (=) och en okänd variabel som går att beräkna och lösa ut.'
+            };
+        }
+
+        function generateFormel() {
+            const formulas = [
+                { html: 'A = b · h', desc: 'Area = bas · höjd (rektangel/parallellogram)' },
+                { html: 'A = π · r²', desc: 'Area för en cirkel utifrån radien' },
+                { html: 'y = kx + m', desc: 'Rät linjens ekvation som kopplar x och y' },
+                { html: 'V = s³', desc: 'Volym för en kub baserat på sidan s' },
+                { html: 'O = 2πr', desc: 'Cirkelns omkrets baserat på radien r' },
+                { html: 's = v · t', desc: 'Sträcka = hastighet · tid' },
+                { html: 'P = 2a + 2b', desc: 'Omkrets för en rektangel med sidorna a och b' },
+                { html: 'V = B · h', desc: 'Volym = basarea · höjd' },
+                { html: 'E = m · c²', desc: 'Samband mellan energi och massa' },
+                { html: '<div class="fraction"><span class="numerator">b · h</span><span class="denominator">2</span></div>', isRaw: true, desc: 'A = (b · h) / 2 (Area för en triangel)' }
+            ];
+
+            const selected = getRandomItem(formulas);
+            let mathHtml = selected.html;
+            if (selected.isRaw) {
+                mathHtml = `A = ${selected.html}`;
+            }
+
+            return {
+                mathHtml: mathHtml,
+                type: 'formel',
+                why: `Det beskriver ett allmänt samband eller en regel mellan flera variabler (${selected.desc}).`
+            };
+        }
+
+        // INITIALIZE APP
+        window.addEventListener('DOMContentLoaded', () => {
+            loadRandomProblem();
+            setupKeyboardNavigation();
+        });
+
+        // GET RANDOM PROBLEM WITH WEIGHTING & DYNAMIC GENERATION
+        function getRandomProblem() {
+            const rand = Math.random();
+            let chosen = null;
+
+            if (rand <= 0.4) {
+                chosen = generateUttryck();
+            } else if (rand <= 0.8) {
+                chosen = generateEkvation();
+            } else {
+                chosen = generateFormel();
+            }
+
+            // Ensure we don't display the exact same string twice in a row
+            if (currentItem && chosen.mathHtml === currentItem.mathHtml) {
+                return getRandomProblem();
+            }
+            return chosen;
+        }
+
+        // LOAD PROBLEM INTO UI
+        function loadRandomProblem() {
+            isAnswered = false;
+            currentItem = getRandomProblem();
+
+            // Render math HTML (including formatted fraction bars)
+            document.getElementById('math-expression').innerHTML = currentItem.mathHtml;
+            document.getElementById('feedback-panel').classList.add('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+            
+            // Reset Button Styles
+            const buttons = ['uttryck', 'ekvation', 'formel'];
+            buttons.forEach(type => {
+                const btn = document.getElementById(`btn-${type}`);
+                btn.disabled = false;
+                btn.className = "group relative bg-white hover:bg-slate-50 border-2 border-slate-200 hover:border-brand-500 rounded-2xl p-4 text-center transition-all duration-200 shadow-sm hover:shadow focus:outline-none focus:ring-4 focus:ring-brand-500/20 active:scale-[0.98]";
+            });
+
+            document.getElementById('card-container').classList.remove('animate-shake');
+        }
+
+        // CHECK ANSWER
+        function checkAnswer(selectedType) {
+            if (isAnswered) return;
+            isAnswered = true;
+
+            const feedbackPanel = document.getElementById('feedback-panel');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackText = document.getElementById('feedback-text');
+            const feedbackIcon = document.getElementById('feedback-icon');
+            const nextBtn = document.getElementById('next-btn');
+            const cardContainer = document.getElementById('card-container');
+
+            // Disable buttons
+            ['uttryck', 'ekvation', 'formel'].forEach(type => {
+                document.getElementById(`btn-${type}`).disabled = true;
+            });
+
+            const selectedBtn = document.getElementById(`btn-${selectedType}`);
+
+            if (selectedType === currentItem.type) {
+                // CORRECT ANSWER
+                streak++;
+                updateStreakDisplay();
+
+                selectedBtn.className = "group relative bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-4 text-center transition-all shadow-md";
+                
+                feedbackPanel.className = "rounded-2xl p-5 mb-6 animate-pop border bg-emerald-50 border-emerald-200 text-emerald-900";
+                feedbackIcon.innerText = "✅";
+                feedbackTitle.innerText = `Rätt svar! Det är ett ${capitalize(currentItem.type)}.`;
+                feedbackText.innerText = currentItem.why;
+
+                if (streak >= targetStreak) {
+                    showCompletionModal();
+                    return;
+                }
+            } else {
+                // INCORRECT ANSWER (-1 streak penalty, minimum 0)
+                streak = Math.max(0, streak - 1);
+                updateStreakDisplay();
+
+                cardContainer.classList.add('animate-shake');
+                selectedBtn.className = "group relative bg-rose-50 border-2 border-rose-500 rounded-2xl p-4 text-center transition-all shadow-md";
+
+                // Highlight correct button
+                const correctBtn = document.getElementById(`btn-${currentItem.type}`);
+                correctBtn.className = "group relative bg-emerald-50/50 border-2 border-emerald-300 rounded-2xl p-4 text-center transition-all";
+
+                feedbackPanel.className = "rounded-2xl p-5 mb-6 animate-pop border bg-rose-50 border-rose-200 text-rose-900";
+                feedbackIcon.innerText = "❌";
+                feedbackTitle.innerText = `Inte riktigt. Detta är ett ${capitalize(currentItem.type)}.`;
+                feedbackText.innerText = `Du valde ${capitalize(selectedType)}. Tänk på: ${currentItem.why}`;
+            }
+
+            feedbackPanel.classList.remove('hidden');
+            nextBtn.classList.remove('hidden');
+            nextBtn.focus();
+        }
+
+        // NEXT PROBLEM
+        function nextProblem() {
+            loadRandomProblem();
+        }
+
+        // UPDATE STREAK DISPLAY
+        function updateStreakDisplay() {
+            document.getElementById('streak-count').innerText = streak;
+            const percentage = (streak / targetStreak) * 100;
+            document.getElementById('progress-bar').style.width = `${Math.min(100, percentage)}%`;
+        }
+
+        // SHOW FINAL COMPLETION MODAL
+        function showCompletionModal() {
+            document.getElementById('completion-modal').classList.remove('hidden');
+        }
+
+        // RESET APP
+        function resetApp() {
+            streak = 0;
+            updateStreakDisplay();
+            document.getElementById('completion-modal').classList.add('hidden');
+            loadRandomProblem();
+        }
+
+        // HELPER: CAPITALIZE
+        function capitalize(str) {
+            return str.charAt(0).toUpperCase() + str.slice(1);
+        }
+
+        // KEYBOARD SHORTCUTS
+        function setupKeyboardNavigation() {
+            document.addEventListener('keydown', (e) => {
+                if (document.getElementById('completion-modal').classList.contains('hidden') === false) {
+                    if (e.key === 'Enter') resetApp();
+                    return;
+                }
+
+                if (!isAnswered) {
+                    if (e.key === '1') checkAnswer('uttryck');
+                    if (e.key === '2') checkAnswer('ekvation');
+                    if (e.key === '3') checkAnswer('formel');
+                } else {
+                    if (e.key === 'Enter') nextProblem();
+                }
+            });
+        }
+    </script>
+</body>
+</html><script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="0166e526-97ef-4282-8783-e79b0834af8a" data-app-host="app.netlify.com" data-account-tier="free"></script>
